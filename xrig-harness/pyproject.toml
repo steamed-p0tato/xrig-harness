@@ -1,0 +1,51 @@
+[project]
+name = "xrig-harness"
+version = "0.1.0"
+description = "XrigHarness — local AI agent (Gemma/llama.cpp) with Graphiti temporal memory, HTMX GUI, and chat channels"
+readme = "README.md"
+requires-python = ">=3.11,<3.14"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.32",
+    "jinja2>=3.1",
+    "python-multipart>=0.0.12",
+    "httpx>=0.27",
+    "pydantic>=2.9",
+    "pydantic-settings>=2.6",
+    "typer>=0.15",
+]
+
+[project.optional-dependencies]
+# Heavy / risk-gated deps live here so the core skeleton installs fast.
+memory = [
+    # falkordblite extra → embedded FalkorDB (file-based, no server). Py>=3.12.
+    "graphiti-core[falkordblite]>=0.29",
+    "fastembed>=0.8",
+    "pypdf>=5.0",
+]
+channels = [
+    "neonize>=0.2",
+    # PyAV bundles ffmpeg → transcode WhatsApp ogg/opus voice notes to WAV.
+    "av>=12",
+]
+
+[project.scripts]
+xrig-harness = "xrig.cli:app"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["xrig"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "pytest-asyncio>=0.24",
+    "respx>=0.21",
+]

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=XrigHarness
+Comment=Local AI agent with Graphiti temporal memory
+Exec=AppRun
+Icon=xrig-harness
+Categories=Utility;Network;
+Terminal=false

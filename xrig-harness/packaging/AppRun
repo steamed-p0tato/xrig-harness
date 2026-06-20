@@ -1,0 +1,28 @@
+#!/bin/bash
+# AppRun — entrypoint inside the AppImage. Boots the bundled Python venv and
+# launches the XrigHarness web app, then opens the browser.
+set -e
+HERE="$(dirname "$(readlink -f "${0}")")"
+
+export XRIG_APPIMAGE=1
+# Bundled CPython + site-packages live under usr/.
+export PATH="${HERE}/usr/bin:${PATH}"
+export LD_LIBRARY_PATH="${HERE}/usr/lib:${LD_LIBRARY_PATH}"
+# Bundled llama-server (+ its ggml .so siblings) ship under usr/llama/.
+if [ -z "${XRIG_LLAMA__SERVER_BINARY}" ] && [ -x "${HERE}/usr/llama/llama-server" ]; then
+    export XRIG_LLAMA__SERVER_BINARY="${HERE}/usr/llama/llama-server"
+fi
+# fastembed/HF model cache → keep inside the user's home, not the read-only AppImage.
+export HF_HOME="${HF_HOME:-${HOME}/.xrig-harness/hf-cache}"
+
+PYBIN="${HERE}/usr/bin/python3"
+PORT="${XRIG_WEB__PORT:-18800}"
+
+# Subcommand passthrough: `./XrigHarness.AppImage agent -m "hi"` etc.
+if [ "$#" -gt 0 ]; then
+    exec "${PYBIN}" -m xrig "$@"
+fi
+
+# Default: serve + open browser.
+( sleep 2; xdg-open "http://127.0.0.1:${PORT}" >/dev/null 2>&1 || true ) &
+exec "${PYBIN}" -m xrig serve

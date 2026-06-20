@@ -1,0 +1,190 @@
+{% extends "base.html" %}
+{% block main %}
+<div class="content flush">
+  <div class="chat">
+    <div class="kg-bar">
+      <span class="kg-bar-label">◈ Knowledge</span>
+      <select id="kg-select" title="Choose a knowledge graph to ground the chat">
+        <option value="">none — general chat</option>
+      </select>
+    </div>
+
+    <div class="chat-log" id="log">
+      <div class="chat-inner" id="inner">
+        {% if messages %}
+          {% for m in messages %}
+            <div class="msg {{ 'you' if m.role == 'user' else 'bot' }}">
+              <div class="gutter"><span class="who">{{ 'YOU' if m.role == 'user' else 'AGENT' }}</span></div>
+              <div class="body">{{ m.content }}</div>
+            </div>
+          {% endfor %}
+        {% else %}
+          <div class="empty" id="empty">
+            <b>NO SIGNAL</b>
+            temporal memory online · say something to begin<br>
+            <code>/knowledge</code> chat with a file · <code>/tools</code> list · <code>/tools_help</code> details
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="composer">
+      <form id="composer" onsubmit="return send(event)">
+        <textarea id="msg" rows="1" placeholder="Message the agent…" autocomplete="off"></textarea>
+        <button class="send" type="submit" title="Send">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+  const CHAT_ID = {{ active_chat|tojson }};
+  const log = document.getElementById('log');
+  const inner = document.getElementById('inner');
+  const ta = document.getElementById('msg');
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  let ws, cur = null;
+
+  function now() { return new Date().toTimeString().slice(0, 8); }
+  function scroll() { log.scrollTop = log.scrollHeight; }
+  // existing transcript starts scrolled to the bottom
+  scroll();
+
+  function bubble(role, who, text) {
+    const empty = document.getElementById('empty'); if (empty) empty.remove();
+    const el = document.createElement('div'); el.className = 'msg ' + role;
+    const g = document.createElement('div'); g.className = 'gutter';
+    g.innerHTML = '<span class="who">' + who + '</span><span class="ts">' + now() + '</span>';
+    const b = document.createElement('div'); b.className = 'body'; b.textContent = text;
+    el.appendChild(g); el.appendChild(b); inner.appendChild(el); scroll();
+    return b;
+  }
+
+  // knowledge selector (scoped to this conversation)
+  const kgSelect = document.getElementById('kg-select');
+  async function loadKgOptions() {
+    try {
+      const r = await fetch('/knowledge/options?session=' + encodeURIComponent(CHAT_ID));
+      const d = await r.json();
+      kgSelect.innerHTML = '<option value="">none — general chat</option>'
+        + d.kgs.map(k => '<option value="' + k.slug + '">' + k.name + '</option>').join('');
+      kgSelect.value = d.active || '';
+    } catch (e) {}
+  }
+  kgSelect.addEventListener('change', () => {
+    if (!ws || ws.readyState !== 1) return;
+    const v = kgSelect.value;
+    ws.send(JSON.stringify({ message: v ? '/knowledge use ' + v : '/knowledge none', session: CHAT_ID }));
+  });
+  loadKgOptions();
+
+  function refreshConvList() {
+    if (window.htmx) htmx.ajax('GET', '/chats?active=' + encodeURIComponent(CHAT_ID),
+      { target: '#conv-list', swap: 'outerHTML' });
+  }
+
+  function connect() {
+    ws = new WebSocket(proto + '://' + location.host + '/ws/chat');
+    ws.onmessage = (e) => {
+      const m = JSON.parse(e.data);
+      if (m.type === 'start') { cur = bubble('bot', 'AGENT', ''); cur.classList.add('cursor'); }
+      else if (m.type === 'tool') {
+        if (cur) {
+          const chip = document.createElement('span'); chip.className = 'tool-chip';
+          chip.innerHTML = '⚙ tool · <b>' + m.name + '</b>';
+          cur.insertAdjacentElement('beforebegin', chip); scroll();
+        }
+      }
+      else if (m.type === 'token') { if (cur) { cur.textContent += m.text; scroll(); } }
+      else if (m.type === 'end') { if (cur) cur.classList.remove('cursor'); cur = null; refreshConvList(); }
+      else if (m.type === 'knowledge') { renderPicker(m); }
+      else if (m.type === 'tools') { renderTools(m); }
+      else if (m.type === 'system') { systemLine(m.text); loadKgOptions(); }
+      else if (m.type === 'error') {
+        if (cur) cur.classList.remove('cursor'); bubble('err', 'ERROR', m.message); cur = null;
+      }
+    };
+    ws.onclose = () => setTimeout(connect, 1000);
+  }
+  connect();
+
+  ta.addEventListener('input', () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 160) + 'px'; });
+  ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(e); } });
+
+  function systemLine(t) {
+    const empty = document.getElementById('empty'); if (empty) empty.remove();
+    const el = document.createElement('div'); el.className = 'msg';
+    el.innerHTML = '<div class="gutter"><span class="who" style="color:var(--faint)">SYSTEM</span>'
+      + '<span class="ts">' + now() + '</span></div>';
+    const b = document.createElement('div'); b.className = 'body kg-sub'; b.textContent = t;
+    el.appendChild(b); inner.appendChild(el); scroll();
+  }
+
+  function renderPicker(m) {
+    const empty = document.getElementById('empty'); if (empty) empty.remove();
+    const el = document.createElement('div'); el.className = 'msg bot';
+    const g = document.createElement('div'); g.className = 'gutter';
+    g.innerHTML = '<span class="who">KNOWLEDGE</span><span class="ts">' + now() + '</span>';
+    const b = document.createElement('div'); b.className = 'body';
+    if (!m.kgs.length) { b.textContent = 'No knowledge graphs yet — upload a file on the Knowledge tab.'; }
+    else {
+      const ready = m.kgs.filter(k => k.ready).length;
+      b.textContent = ready ? 'Pick a knowledge graph to chat with:' : 'Graphs (none ready yet):';
+      const pick = document.createElement('div'); pick.className = 'kg-picker'; pick.style.marginTop = '8px';
+      m.kgs.forEach(k => {
+        const c = document.createElement('span'); c.className = 'kg-chip' + (k.ready ? '' : ' muted');
+        c.textContent = (k.slug === m.active ? '✓ ' : '') + k.name + (k.ready ? '' : ' · ' + k.status);
+        if (k.ready) c.onclick = () => ws.send(JSON.stringify({ message: '/knowledge use ' + k.slug, session: CHAT_ID }));
+        pick.appendChild(c);
+      });
+      b.appendChild(pick);
+    }
+    el.appendChild(g); el.appendChild(b); inner.appendChild(el); scroll();
+  }
+
+  function renderTools(m) {
+    const empty = document.getElementById('empty'); if (empty) empty.remove();
+    const el = document.createElement('div'); el.className = 'msg bot';
+    const g = document.createElement('div'); g.className = 'gutter';
+    g.innerHTML = '<span class="who">TOOLS</span><span class="ts">' + now() + '</span>';
+    const b = document.createElement('div'); b.className = 'body';
+    const on = m.tools.filter(t => t.enabled).length;
+    const head = document.createElement('div'); head.className = 'kg-sub'; head.style.marginBottom = '12px';
+    head.textContent = on + ' of ' + m.tools.length + ' tools enabled · toggle on the Tools tab'
+      + (m.detailed ? '' : ' · /tools_help for details');
+    b.appendChild(head);
+    m.tools.forEach(t => {
+      if (m.detailed) {
+        const row = document.createElement('div'); row.className = 'tool-help-row';
+        let h = '<div class="tool-help-head"><span class="led ' + (t.enabled ? 'on' : '') + '"></span>'
+          + '<span class="tool-line-name">' + t.name + '</span>'
+          + (t.enabled ? '' : '<span class="tool-help-off">disabled</span>') + '</div>'
+          + '<div class="tool-help-desc">' + t.desc + '</div>';
+        if (t.usage) h += '<div class="tool-help-usage">▸ ' + t.usage + '</div>';
+        row.innerHTML = h; b.appendChild(row);
+      } else {
+        const row = document.createElement('div'); row.className = 'tool-line-row';
+        row.innerHTML = '<span class="led ' + (t.enabled ? 'on' : '') + '"></span>'
+          + '<span class="tool-line-name">' + t.name + '</span>'
+          + '<span class="tool-line-desc">' + t.desc + '</span>';
+        b.appendChild(row);
+      }
+    });
+    el.appendChild(g); el.appendChild(b); inner.appendChild(el); scroll();
+  }
+
+  function send(ev) {
+    ev.preventDefault();
+    const text = ta.value.trim();
+    if (!text || !ws || ws.readyState !== 1) return false;
+    if (!text.startsWith('/')) bubble('you', 'YOU', text);
+    ws.send(JSON.stringify({ message: text, session: CHAT_ID }));
+    ta.value = ''; ta.style.height = 'auto';
+    return false;
+  }
+</script>
+{% endblock %}

@@ -1,0 +1,28 @@
+<div id="kg-list" {% if kgs and kgs|selectattr('status','in',['building','pending'])|list %}hx-get="/knowledge/list" hx-trigger="every 2s" hx-swap="outerHTML"{% endif %}>
+  {% if error %}<p class="muted" style="color:var(--danger)">{{ error }}</p>{% endif %}
+  {% if not kgs %}
+    <p class="muted" style="padding:14px 0;">No knowledge graphs yet — upload a file to build one.</p>
+  {% else %}
+    {% for kg in kgs %}
+      <div class="kg-row">
+        <div class="kg-meta">
+          <span class="kg-name">{{ kg.name }}</span>
+          <span class="kg-sub">{{ kg.filename }}</span>
+        </div>
+        <div class="kg-state">
+          {% if kg.status == 'ready' %}
+            <span class="pill on">ready · {{ kg.done }} chunks</span>
+            {% if kg.get('files', 0) > 1 %}<span class="kg-sub">{{ kg.files }} files{% if kg.get('skipped') %} · {{ kg.skipped }} skipped{% endif %}</span>{% endif %}
+          {% elif kg.status == 'building' %}
+            <span class="pill warn">building {{ kg.done }}/{{ kg.total }}</span>
+          {% elif kg.status == 'error' %}
+            <span class="pill off" style="color:var(--danger)">error</span>
+            <span class="kg-sub" title="{{ kg.error }}">{{ kg.error|truncate(50) }}</span>
+          {% else %}
+            <span class="pill off">queued</span>
+          {% endif %}
+        </div>
+      </div>
+    {% endfor %}
+  {% endif %}
+</div>

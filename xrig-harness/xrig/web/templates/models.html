@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block content %}
+  <h2 class="page">Models</h2>
+  <p class="page-sub">Run a local model via llama.cpp or Ollama.</p>
+
+  <div class="card">
+    <h3>Provider</h3>
+    <p class="muted">Active:
+      <span class="pill on">{{ 'Ollama' if provider == 'ollama' else 'llama.cpp' }}</span>
+    </p>
+    <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;">
+      {% if provider != 'llama_cpp' %}
+        <form method="post" action="/models/provider">
+          <input type="hidden" name="provider" value="llama_cpp">
+          <button class="btn" type="submit">Switch to llama.cpp</button>
+        </form>
+      {% endif %}
+      {% if provider != 'ollama' %}
+        <form method="post" action="/models/provider">
+          <input type="hidden" name="provider" value="ollama">
+          <button class="btn" type="submit">Switch to Ollama</button>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Runtime
+      <span hx-get="/models/status" hx-trigger="every 5s" hx-target="#llama-status"
+            hx-swap="outerHTML"></span>
+    </h3>
+    {% include "_status.html" %}
+  </div>
+
+  {% if provider == 'ollama' %}
+  <div class="card">
+    <h3>Ollama model</h3>
+    <form method="post" action="/models/ollama">
+      <label class="fld">Model</label>
+      {% if ollama_models %}
+        <select name="model">
+          {% for m in ollama_models %}
+            <option value="{{ m }}" {{ 'selected' if m == ollama_model else '' }}>{{ m }}</option>
+          {% endfor %}
+        </select>
+      {% else %}
+        <input name="model" value="{{ ollama_model }}" placeholder="llama3.2">
+        <p class="muted" style="margin:.6rem 0 0;">
+          No models found at {{ ollama_base }} — is Ollama running? (try <code>ollama pull &lt;model&gt;</code>)
+        </p>
+      {% endif %}
+      <div style="margin-top:16px;"><button class="btn" type="submit">Use model</button></div>
+    </form>
+  </div>
+  {% else %}
+  <div class="card">
+    <h3>Load model</h3>
+    <form hx-post="/models/load" hx-target="#llama-status" hx-swap="outerHTML">
+      <label class="fld">GGUF file</label>
+      {% if ggufs %}
+        <select name="model_file">
+          {% for g in ggufs %}
+            <option value="{{ g }}" {{ 'selected' if g == configured else '' }}>{{ g.split('/')[-1] }}</option>
+          {% endfor %}
+        </select>
+      {% else %}
+        <input name="model_file" placeholder="/path/to/model.gguf" value="{{ configured or '' }}">
+        <p class="muted" style="margin:.6rem 0 0;">No GGUFs in ~/.xrig-harness/models — type a path.</p>
+      {% endif %}
+      <div style="margin-top:16px;"><button class="btn" type="submit">Load model</button></div>
+    </form>
+  </div>
+  {% endif %}
+{% endblock %}

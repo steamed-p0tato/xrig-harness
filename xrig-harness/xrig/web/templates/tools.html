@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}
+  <h2 class="page">Tools</h2>
+  <p class="page-sub">What the agent is allowed to call. Toggles apply instantly.</p>
+
+  <div class="card" style="padding:6px 0;">
+    {% for t in tools %}
+      {% include "_tool_row.html" %}
+    {% endfor %}
+  </div>
+
+  <p class="muted">
+    <code>run_shell</code> is allow-listed (no pipes/redirects) and pinned to the workspace —
+    edit <code>tools.shell_allowlist</code> in <code>~/.xrig-harness/config.json</code> to change
+    which commands it may run.
+  </p>
+{% endblock %}

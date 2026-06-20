@@ -1,0 +1,10 @@
+<div class="stat">
+  <span class="label">Model</span>
+  <span class="val">{{ "live" if model_on else "idle" }}</span>
+  <span class="led {{ 'on' if model_on else '' }}"></span>
+</div>
+<div class="stat">
+  <span class="label">Memory</span>
+  <span class="val">{{ "graph" if memory_on else "off" }}</span>
+  <span class="led {{ 'on' if memory_on else '' }}"></span>
+</div>

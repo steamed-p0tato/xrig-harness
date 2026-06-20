@@ -1,0 +1,14 @@
+<div id="llama-status" class="status-row" style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+  {% if running %}
+    <span class="pill on">{{ 'reachable' if provider == 'ollama' else 'running' }}</span>
+    <span class="kv" style="margin:0;">{{ model_file.split('/')[-1] if model_file else '' }}{% if pid %} · pid {{ pid }}{% endif %}</span>
+    {% if provider != 'ollama' %}
+    <form hx-post="/models/stop" hx-target="#llama-status" hx-swap="outerHTML" style="margin-left:auto;">
+      <button class="btn danger" type="submit">Stop</button>
+    </form>
+    {% endif %}
+  {% else %}
+    <span class="pill off">{{ 'offline' if provider == 'ollama' else 'stopped' }}</span>
+    {% if last_error %}<span class="kv" style="margin:0;color:var(--danger);">{{ last_error }}</span>{% endif %}
+  {% endif %}
+</div>

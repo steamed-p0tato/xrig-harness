@@ -1,0 +1,13 @@
+<div class="tool-row" id="tool-{{ t.name }}">
+  <div class="tool-meta">
+    <span class="tool-name">{{ t.name }}</span>
+    <span class="tool-desc">{{ t.desc }}</span>
+  </div>
+  <form hx-post="/tools/toggle" hx-target="#tool-{{ t.name }}" hx-swap="outerHTML">
+    <input type="hidden" name="name" value="{{ t.name }}">
+    <input type="hidden" name="enabled" value="{{ 'off' if t.enabled else 'on' }}">
+    <button type="submit" class="switch {{ 'on' if t.enabled else '' }}" title="toggle">
+      <span class="knob"></span>
+    </button>
+  </form>
+</div>

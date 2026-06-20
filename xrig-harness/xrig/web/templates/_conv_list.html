@@ -1,0 +1,24 @@
+<div id="conv-list">
+  {% if not chats %}
+    <p class="muted" style="padding:14px 10px;font-size:12px;">No chats yet.</p>
+  {% endif %}
+  {% for c in chats %}
+    <div class="conv-item {{ 'active' if c.id == active else '' }}">
+      <a class="conv-link" href="/?chat={{ c.id }}">
+        {% if c.pinned %}<span class="conv-pin-mark">★</span>{% endif %}
+        <span class="conv-title">{{ c.title }}</span>
+      </a>
+      <div class="conv-actions">
+        <form hx-post="/chats/{{ c.id }}/pin" hx-target="#conv-list" hx-swap="outerHTML">
+          <input type="hidden" name="active" value="{{ active or '' }}">
+          <button class="conv-btn {{ 'on' if c.pinned else '' }}" title="{{ 'Unpin' if c.pinned else 'Pin' }}">★</button>
+        </form>
+        <form hx-post="/chats/{{ c.id }}/delete" hx-target="#conv-list" hx-swap="outerHTML"
+              hx-confirm="Delete this chat?">
+          <input type="hidden" name="active" value="{{ active or '' }}">
+          <button class="conv-btn danger" title="Delete">✕</button>
+        </form>
+      </div>
+    </div>
+  {% endfor %}
+</div>

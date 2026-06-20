@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title or "XrigHarness" }} · XrigHarness</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="https://unpkg.com/htmx.org@2.0.3"></script>
+</head>
+<body>
+  <div class="app">
+    <aside class="rail">
+      <div class="brand">
+        <span class="brand-mark"><span></span></span>
+        <span class="brand-name">XRIG<b>HARNESS</b></span>
+      </div>
+
+      <nav class="nav">
+        <a href="/" class="{{ 'active' if title == 'Chat' else '' }}">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 11.5a8.4 8.4 0 0 1-11.9 7.6L3 21l1.9-6.1A8.4 8.4 0 1 1 21 11.5z" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Chat
+        </a>
+
+        <div class="rail-chats-section">
+          <div class="rail-chats-head">
+            <span>History</span>
+            <a href="/chats/new" class="rail-newchat" title="New chat">+ new</a>
+          </div>
+          <div class="rail-chats" hx-get="/chats?active={{ active_chat or '' }}"
+               hx-trigger="load" hx-swap="innerHTML"></div>
+        </div>
+
+        <a href="/models" class="{{ 'active' if title == 'Models' else '' }}">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3" stroke-linecap="round"/></svg>
+          Models
+        </a>
+        <a href="/knowledge" class="{{ 'active' if title == 'Knowledge' else '' }}">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="6" cy="6" r="2.2"/><circle cx="18" cy="7" r="2.2"/><circle cx="12" cy="17" r="2.2"/><path d="M7.8 7.2 10.5 15M16.6 8.6 13.3 15.4M8 6.4h8" stroke-linecap="round"/></svg>
+          Knowledge
+        </a>
+        <a href="/tools" class="{{ 'active' if title == 'Tools' else '' }}">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4l-6 6 2 2 6-6a4 4 0 0 0 5.4-5.4l-2.3 2.3-2-2 2.3-2.3z" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Tools
+        </a>
+        <a href="/channels" class="{{ 'active' if title == 'Channels' else '' }}">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 11a9 9 0 0 1 9-9M4 4a16 16 0 0 1 16 16" stroke-linecap="round"/><circle cx="5" cy="19" r="1.6" fill="currentColor" stroke="none"/></svg>
+          Channels
+        </a>
+      </nav>
+
+      <div class="rail-spacer"></div>
+
+      <div class="rail-foot" hx-get="/_rail" hx-trigger="load, every 5s" hx-swap="innerHTML">
+        <div class="stat"><span class="label">Model</span><span class="led"></span></div>
+        <div class="stat"><span class="label">Memory</span><span class="led"></span></div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="crumb">XRIG<span class="slash">/</span>{{ (title or "Chat")|upper }}</div>
+        <div class="spacer"></div>
+        <div class="meta">
+          <span>:18800</span>
+          <span class="led on" style="display:inline-block"></span>
+        </div>
+      </header>
+      {% block main %}
+      <div class="content"><div class="wrap">{% block content %}{% endblock %}</div></div>
+      {% endblock %}
+    </main>
+  </div>
+</body>
+</html>

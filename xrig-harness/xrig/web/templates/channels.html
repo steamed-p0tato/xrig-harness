@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block content %}
+  <h2 class="page">Channels</h2>
+  <p class="page-sub">Bridge the agent to chat platforms.</p>
+
+  <div class="card">
+    <h3>Active</h3>
+    {% if active %}
+      {% for c in active %}<span class="pill on" style="margin-right:8px;">{{ c }}</span>{% endfor %}
+    {% else %}
+      <p class="muted" style="margin:0;">None enabled — set tokens in <code>~/.xrig-harness/config.json</code> and restart.</p>
+    {% endif %}
+  </div>
+
+  {% if whatsapp_enabled %}
+  <div class="card">
+    <h3>WhatsApp</h3>
+    <div id="wa-pair" hx-get="/channels/whatsapp/qr" hx-trigger="load, every 3s" hx-swap="outerHTML">
+      <span class="muted">loading…</span>
+    </div>
+  </div>
+  {% endif %}
+{% endblock %}

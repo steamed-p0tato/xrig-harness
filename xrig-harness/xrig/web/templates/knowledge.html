@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block content %}
+  <h2 class="page">Knowledge</h2>
+  <p class="page-sub">Upload a file → build a knowledge graph → chat with it via <code>/knowledge</code>.</p>
+
+  {% if not memory_on %}
+    <div class="card"><p class="muted" style="color:var(--danger);margin:0;">
+      Memory backend is off — enable it to build knowledge graphs.</p></div>
+  {% else %}
+  <div class="card">
+    <h3>Build a graph</h3>
+    <div class="seg" id="seg">
+      <button type="button" class="seg-btn active" data-mode="file">Single file</button>
+      <button type="button" class="seg-btn" data-mode="folder">Whole folder</button>
+    </div>
+    <form hx-post="/knowledge/upload" hx-target="#kg-list" hx-swap="outerHTML"
+          hx-encoding="multipart/form-data" id="kg-up" style="margin-top:14px;">
+      <label class="fld" id="up-label">Code, Markdown, text, or PDF — anything</label>
+      <input type="file" name="files" id="file-input"
+             style="padding:9px;border-style:dashed;cursor:pointer;">
+      <input type="file" name="files" id="folder-input" webkitdirectory directory multiple disabled
+             style="padding:9px;border-style:dashed;cursor:pointer;display:none;">
+      <div style="margin-top:14px;"><button class="btn" type="submit">Build graph</button></div>
+    </form>
+    <p class="muted" style="margin:.7rem 0 0;">
+      A folder is ingested as <b>one</b> graph; unreadable/binary files are skipped.
+      Extraction runs on the local model — fast on GPU, slower on CPU.
+    </p>
+  </div>
+
+  <script>
+    (function () {
+      const fileIn = document.getElementById('file-input');
+      const folderIn = document.getElementById('folder-input');
+      const label = document.getElementById('up-label');
+      document.querySelectorAll('#seg .seg-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#seg .seg-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          const folder = btn.dataset.mode === 'folder';
+          folderIn.style.display = folder ? '' : 'none';
+          folderIn.disabled = !folder;
+          fileIn.style.display = folder ? 'none' : '';
+          fileIn.disabled = folder;
+          label.textContent = folder
+            ? 'Pick a folder — every readable file becomes one graph'
+            : 'Code, Markdown, text, or PDF — anything';
+        });
+      });
+    })();
+  </script>
+
+  <div class="card">
+    <h3>Graphs</h3>
+    {% include "_kg_list.html" %}
+  </div>
+  {% endif %}
+
+  <script>
+    // clear the file input after a successful upload
+    document.body.addEventListener('htmx:afterRequest', (e) => {
+      if (e.detail.elt.id === 'kg-up' && e.detail.successful) e.detail.elt.reset();
+    });
+  </script>
+{% endblock %}
